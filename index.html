@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Now</title>
+  <meta name="apple-mobile-web-app-title" content="Now">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <link rel="icon" href="iconos/icono-192.png">
+  <meta name="theme-color" content="#0f0a0a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="encabezado">
+    <!-- Icono "tree-palm" de Lucide (lucide.dev, licencia ISC) -->
+    <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4"/>
+      <path d="M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3"/>
+      <path d="M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35"/>
+      <path d="M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14"/>
+    </svg>
+    <h1>¿Qué te hace falta por hacer?</h1>
+  </header>
+  <div id="avisos" hidden><p></p><button></button></div>
+  <p id="vacio">Todavía no hay actividades. Agrega la primera.</p>
+
+  <section id="seccion-abierta" hidden><h2>Ahora</h2><div id="abierta"></div></section>
+  <section id="seccion-espera" hidden><h2>Próximas</h2><div id="espera"></div></section>
+  <section id="seccion-terminada" hidden><h2>Terminadas</h2><div id="terminada"></div></section>
+
+  <details>
+    <summary><span class="abrir">Nueva actividad</span><span class="cerrar">Cerrar</span></summary>
+    <form id="nueva" novalidate>
+      <!-- data-si="campo:valor" muestra el bloque solo con esa opción elegida -->
+      <label>Nombre <input name="nombre" placeholder="Estudiar inglés"></label>
+
+      <label>¿Cómo la cumples?
+        <select name="modo">
+          <option value="hecho">Solo marcarla como hecha</option>
+          <option value="cronometro">Con cronómetro</option>
+          <option value="cantidad">Contando una cantidad</option>
+        </select>
+      </label>
+      <div class="par" data-si="modo:cronometro">
+        <label>Tiempo <input name="tiempo" type="number" min="1" value="30"></label>
+        <select name="tiempoUnidad" aria-label="Unidad del tiempo">
+          <option value="60">minutos</option>
+          <option value="3600">horas</option>
+        </select>
+      </div>
+      <div class="par" data-si="modo:cantidad">
+        <label>Cantidad <input name="meta" type="number" min="1" value="10"></label>
+        <label>¿De qué? <input name="unidad" placeholder="páginas"></label>
+      </div>
+
+      <label>¿Cuándo?
+        <select name="tipo">
+          <option value="unica">Una sola vez</option>
+          <option value="fija">Ciertos días de la semana</option>
+          <option value="intervalo">Cada cierto tiempo</option>
+        </select>
+      </label>
+      <div data-si="tipo:unica">
+        <div class="par">
+          <button type="button" class="atajo" data-dias="0">Hoy</button>
+          <button type="button" class="atajo" data-dias="1">Mañana</button>
+        </div>
+        <label>Día <input name="dia1" type="date"></label>
+      </div>
+      <div data-si="tipo:fija">
+        <fieldset>
+          <legend>Días</legend>
+          <div class="dias">
+          <label><input type="checkbox" name="dia" value="1" checked><span>Lun</span></label>
+          <label><input type="checkbox" name="dia" value="2" checked><span>Mar</span></label>
+          <label><input type="checkbox" name="dia" value="3" checked><span>Mié</span></label>
+          <label><input type="checkbox" name="dia" value="4" checked><span>Jue</span></label>
+          <label><input type="checkbox" name="dia" value="5" checked><span>Vie</span></label>
+          <label><input type="checkbox" name="dia" value="6" checked><span>Sáb</span></label>
+          <label><input type="checkbox" name="dia" value="0" checked><span>Dom</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <div class="par" data-si="tipo:intervalo">
+        <label>Cada <input name="cada" type="number" min="1" value="3"></label>
+        <select name="cadaUnidad" aria-label="Unidad del intervalo">
+          <option value="24">días</option>
+          <option value="1">horas</option>
+        </select>
+      </div>
+      <div class="par" data-si="tipo:intervalo">
+        <label>Queda abierta <input name="duracion" type="number" min="1" value="24"></label>
+        <select name="duracionUnidad" aria-label="Unidad de la ventana">
+          <option value="60">horas</option>
+          <option value="1">minutos</option>
+        </select>
+      </div>
+
+      <label data-si="tipo:unica,fija">¿A qué hora?
+        <select name="horario">
+          <option value="dia">Todo el día</option>
+          <option value="horas">Entre dos horas</option>
+        </select>
+      </label>
+      <div class="par" data-si="horario:horas">
+        <label>Desde <input name="desde" type="time" value="18:00"></label>
+        <label>Hasta <input name="hasta" type="time" value="20:00"></label>
+      </div>
+
+      <p id="errores" role="alert"></p>
+      <button>Agregar</button>
+    </form>
+  </details>
+
+  <template id="tarjeta">
+    <article class="actividad">
+      <h3 class="nombre"></h3>
+      <p class="tiempo"></p>
+      <progress class="restante" max="1" aria-label="Tiempo restante"></progress>
+      <div class="avance">
+        <progress class="progreso" aria-label="Avance"></progress>
+        <span class="cuenta"></span>
+        <div class="botones">
+          <button class="menos" aria-label="Restar 1">−1</button>
+          <button class="mas"></button>
+          <button class="listo">Ya lo hice</button>
+        </div>
+      </div>
+      <div class="pie">
+        <span class="nivel"></span> <span class="historial"></span>
+        <button class="borrar">Borrar</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="motor.js"></script>
+  <script src="avisos.js"></script>
+  <script src="app.js"></script>
+  <script src="instalar.js"></script>
+</body>
+</html>

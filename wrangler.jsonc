@@ -1,0 +1,10 @@
+{
+  // Configuración para publicar en Cloudflare
+  "name": "now-app",
+  "main": "servidor/worker.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "assets": { "directory": "./" },
+  "durable_objects": { "bindings": [{ "name": "AVISOS", "class_name": "Avisos" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Avisos"] }]
+}

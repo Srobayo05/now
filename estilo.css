@@ -1,0 +1,204 @@
+/* ---------- AJUSTA AQUÍ: con esto cambia casi todo ---------- */
+:root {
+  --negro: #0f0a0a;   /* fondo */
+  --rubor: #f9e0d9;   /* texto y botones */
+  --rosa: #846a6a;    /* bordes, barras y brillo al tocar */
+  --crema: #f0ead6;   /* recuadros */
+
+  --letra-titulos: "Dancing Script", cursive;
+  --letra-texto: ui-rounded, -apple-system, "Segoe UI Variable", "Segoe UI", sans-serif;
+
+  --radio: 30px;      /* qué tan redondas son las tarjetas */
+  --espacio: 20px;
+
+  /* Efecto al tocar un recuadro */
+  --brillo: 55%;      /* fuerza de la luz: 0% la apaga */
+  --hundir: .97;      /* cuánto se encoge: 1 lo apaga */
+
+  /* Vidrio de las tarjetas en espera: 100% = color sólido */
+  --vidrio: 90%;
+  /* Pulso cuando queda poco tiempo: más segundos = más lento */
+  --pulso: 1.8s;
+
+  /* Sobre el fondo negro */
+  --texto: var(--rubor);
+  --suave: color-mix(in srgb, var(--rubor) 76%, transparent); /* texto secundario */
+  --boton: var(--rubor);
+  --boton-texto: var(--negro);
+}
+
+/* Sobre los recuadros crema todo se invierte para que se lea bien */
+.actividad, details[open], #vacio, #avisos {
+  --texto: var(--negro);
+  --suave: color-mix(in srgb, var(--rosa) 65%, var(--negro));
+  --boton: var(--negro);
+  --boton-texto: var(--crema);
+  --campo: color-mix(in srgb, var(--rosa) 16%, var(--crema));
+  --borde: color-mix(in srgb, var(--rosa) 35%, transparent);
+  color: var(--texto);
+  background: var(--crema);
+  color-scheme: light;
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--negro); color-scheme: dark; -webkit-text-size-adjust: 100%; }
+body {
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 112px);
+  font: 16px/1.4 var(--letra-texto);
+  color: var(--rubor);
+}
+h1, h2, h3, p { margin: 0; }
+/* Luces de fondo: son lo que se ve a través del vidrio */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle at 95% 12%, color-mix(in srgb, var(--rosa) 75%, transparent), transparent 45%),
+    radial-gradient(circle at 0% 62%, color-mix(in srgb, var(--rubor) 45%, transparent), transparent 42%),
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--rosa) 80%, transparent), transparent 45%);
+}
+
+.encabezado { display: flex; align-items: center; gap: 14px; margin-bottom: 28px; }
+.icono {
+  width: 56px; height: 56px; padding: 13px; flex: none;
+  border-radius: 18px;
+  background: var(--rubor); color: var(--negro);
+}
+h1 { text-wrap: balance; font: 700 34px/1.1 var(--letra-titulos); }
+h2 { margin: 28px 6px 12px; font-size: 15px; font-weight: 600; color: var(--suave); }
+#vacio { padding: 32px var(--espacio); border-radius: var(--radio); text-align: center; }
+
+#avisos { display: grid; gap: 14px; margin-bottom: 20px; padding: var(--espacio); border-radius: var(--radio); }
+
+/* ---------- Botones y campos ---------- */
+button, summary {
+  min-height: 48px; padding: 0 22px;
+  border: 0; border-radius: 999px;
+  font: 600 16px var(--letra-texto);
+  background: var(--boton); color: var(--boton-texto);
+  cursor: pointer; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .15s;
+}
+button:active, summary:active { transform: scale(.96); }
+:focus-visible { outline: 3px solid var(--texto); outline-offset: 3px; }
+
+input, select {
+  width: 100%; min-width: 0; min-height: 50px; padding: 0 16px;
+  border: 1px solid var(--borde); border-radius: 16px;
+  font: 16px var(--letra-texto); /* menos de 16px hace zoom en iPhone */
+  background: var(--campo); color: var(--texto);
+}
+input::placeholder { color: var(--suave); }
+
+/* ---------- Tarjetas ---------- */
+.actividad {
+  display: grid; gap: 14px;
+  margin-bottom: 12px; padding: var(--espacio);
+  position: relative; overflow: hidden;
+  border-radius: var(--radio);
+  --relieve: inset 0 1px 0 #fff, inset 0 -10px 24px color-mix(in srgb, var(--rosa) 14%, transparent);
+  box-shadow: var(--relieve);
+  transition: transform .35s cubic-bezier(.2, 1.6, .4, 1); /* rebote al soltar */
+  -webkit-tap-highlight-color: transparent;
+}
+.actividad[data-estado="espera"] {
+  background: color-mix(in srgb, var(--crema) var(--vidrio), transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+
+/* Pulso: app.js pone data-urgente en el último tramo de la ventana */
+.actividad[data-urgente] { animation: pulso var(--pulso) ease-in-out infinite; }
+@keyframes pulso {
+  0%, 100% { scale: 1; box-shadow: var(--relieve), 0 0 0 0 color-mix(in srgb, var(--rubor) 60%, transparent); }
+  50% { scale: 1.015; box-shadow: var(--relieve), 0 0 26px 5px color-mix(in srgb, var(--rubor) 60%, transparent); }
+}
+
+/* Reflejo: app.js pone "cumplida" al completar */
+.actividad.cumplida::before {
+  content: ""; position: absolute; inset: -20% -60%; z-index: 1; pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, color-mix(in srgb, var(--rosa) 55%, transparent) 45%, #fff 50%, color-mix(in srgb, var(--rosa) 55%, transparent) 55%, transparent 62%);
+  animation: reflejo .9s ease-in-out both;
+}
+@keyframes reflejo { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+
+/* Luz que nace donde tocas; app.js pone --x, --y y la clase "tocada" */
+.actividad::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle 220px at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--rosa) var(--brillo), transparent), transparent);
+  opacity: 0; transition: opacity .6s;
+}
+.actividad.tocada { transform: scale(var(--hundir)); transition-duration: .12s; }
+.actividad.tocada::after { opacity: 1; transition-duration: .08s; }
+.actividad[data-estado="terminada"] { opacity: .75; }
+
+.nombre { font: 700 30px/1.15 var(--letra-titulos); overflow-wrap: anywhere; }
+.tiempo { font-variant-numeric: tabular-nums; color: var(--suave); }
+[data-estado="abierta"] .tiempo { font-size: 20px; font-weight: 600; color: var(--texto); }
+
+progress {
+  display: block; width: 100%; height: 14px;
+  appearance: none; -webkit-appearance: none;
+  border: 0; border-radius: 999px; overflow: hidden;
+  background: color-mix(in srgb, var(--rosa) 30%, transparent);
+}
+progress::-webkit-progress-bar { background: transparent; }
+progress::-webkit-progress-value { background: var(--rosa); border-radius: 999px; }
+progress::-moz-progress-bar { background: var(--rosa); border-radius: 999px; }
+.progreso { height: 8px; }
+
+.avance { display: grid; gap: 10px; }
+.cuenta { font-variant-numeric: tabular-nums; }
+.botones { display: flex; gap: 10px; }
+.mas { flex: 1; }
+.menos, .listo { background: var(--campo); color: var(--texto); }
+
+.pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--suave); }
+.borrar { min-height: 44px; margin: -8px -14px -8px 0; padding: 0 14px; background: none; color: inherit; font-size: 14px; font-weight: 500; }
+
+/* ---------- Nueva actividad: botón flotante que abre una hoja ---------- */
+details {
+  position: fixed; z-index: 1;
+  left: max(16px, calc(50vw - 224px)); right: max(16px, calc(50vw - 224px));
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  border-radius: 999px;
+  box-shadow: 0 10px 40px var(--negro);
+}
+summary { display: flex; align-items: center; justify-content: center; min-height: 56px; list-style: none; user-select: none; }
+summary::-webkit-details-marker { display: none; }
+.cerrar, details[open] .abrir { display: none; }
+details[open] .cerrar { display: inline; }
+details[open] {
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--espacio);
+  border: 1px solid var(--borde); border-radius: var(--radio);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--negro) 75%, transparent);
+}
+details[open] summary { min-height: 44px; width: fit-content; margin-left: auto; background: var(--campo); color: var(--texto); }
+
+form { display: grid; gap: 16px; margin-top: 8px; }
+form label { display: grid; gap: 6px; font-size: 14px; color: var(--suave); }
+form [data-si] { display: grid; gap: 16px; }
+form label[data-si] { gap: 6px; }
+.atajo { background: var(--campo); color: var(--texto); }
+.atajo[aria-pressed="true"] { background: var(--boton); color: var(--boton-texto); }
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; }
+form .par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+#errores:empty { display: none; }
+#errores { padding: 12px 16px; border-radius: 16px; background: var(--rosa); color: #fff; }
+
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 6px; font-size: 14px; color: var(--suave); }
+.dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.dias label { position: relative; place-items: center; }
+.dias input { position: absolute; inset: 0; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.dias span { display: grid; place-items: center; width: 100%; min-height: 44px; border-radius: 14px; background: var(--campo); color: var(--texto); font-size: 13px; }
+.dias input:checked + span { background: var(--boton); color: var(--boton-texto); font-weight: 600; }
+.dias input:focus-visible + span { outline: 3px solid var(--texto); outline-offset: 2px; }
+

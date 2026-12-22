@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Pruebas del motor</title>
+<pre id="salida"></pre>
+<script src="motor.js"></script>
+<script src="avisos.js"></script>
+<script>
+  const H = 3600000;
+  const f = (dia, h, m = 0) => new Date(2027, 0, dia, h, m).getTime(); // 4 ene 2027 = lunes
+  const nueva = (regla, extra = {}, ahora = f(4, 8)) =>
+    Motor.crear({ nombre: "x", duracionMin: 120, meta: 1, regla, ...extra }, ahora);
+  const todos = [0, 1, 2, 3, 4, 5, 6];
+  const lineas = [];
+  let fallos = 0;
+  function prueba(nombre, fn) {
+    try { fn(); lineas.push("OK     " + nombre); }
+    catch (e) { fallos++; lineas.push("FALLO  " + nombre + ": " + e.message); }
+  }
+  function igual(a, b) {
+    if (a !== b) throw new Error("esperaba " + b + " y dio " + a);
+  }
+
+  prueba("fija: abre y cierra a su hora", () => {
+    const a = nueva({ tipo: "fija", hora: "18:00", dias: todos });
+    igual(Motor.estado(a, f(4, 17, 59)), "espera");
+    igual(Motor.estado(a, f(4, 18)), "abierta");
+    igual(Motor.estado(a, f(4, 20)), "espera");
+  });
+  prueba("fija: respeta los días elegidos", () => {
+    igual(nueva({ tipo: "fija", hora: "18:00", dias: [3] }).ventana.abre, f(6, 18));
+  });
+  prueba("fija: creada a mitad de la ventana cuenta hoy", () => {
+    igual(Motor.estado(nueva({ tipo: "fija", hora: "07:00", dias: todos }), f(4, 8)), "abierta");
+  });
+  prueba("fija: puede cruzar la medianoche", () => {
+    const a = nueva({ tipo: "fija", hora: "23:00", dias: [1] }, {}, f(5, 0, 30));
+    igual(Motor.estado(a, f(5, 0, 30)), "abierta");
+  });
+  prueba("fija: al cumplir no se repite el mismo día", () => {
+    const a = nueva({ tipo: "fija", hora: "18:00", dias: todos });
+    Motor.avanzar(a, 1, f(4, 18, 30));
+    igual(a.ventana.abre, f(5, 18));
+  });
+  prueba("fija: ventana de 24 h no salta días", () => {
+    const a = nueva({ tipo: "fija", hora: "08:00", dias: todos }, { duracionMin: 1440 });
+    Motor.actualizar(a, f(5, 9));
+    igual(a.historial.length, 1);
+    igual(a.ventana.abre, f(5, 8));
+  });
+  prueba("fuera de la ventana no cuenta", () => {
+    const a = nueva({ tipo: "fija", hora: "18:00", dias: todos });
+    igual(Motor.avanzar(a, 1, f(4, 12)), false);
+    igual(a.historial.length, 0);
+  });
+  prueba("avance parcial se conserva y no cumple", () => {
+    const a = nueva({ tipo: "intervalo", cadaHoras: 72 }, { meta: 3 });
+    Motor.avanzar(a, 1, f(4, 8, 5));
+    Motor.avanzar(a, 1, f(4, 8, 6));
+    igual(a.progreso, 2);
+    igual(a.historial.length, 0);
+  });
+  prueba("intervalo: cuenta desde que la cumples", () => {
+    const a = nueva({ tipo: "intervalo", cadaHoras: 72 });
+    Motor.avanzar(a, 1, f(4, 9));
+    igual(a.ventana.abre, f(4, 9) + 72 * H);
+  });
+  prueba("intervalo: si la pierdes vuelve en 24 h", () => {
+    const a = nueva({ tipo: "intervalo", cadaHoras: 72 });
+    Motor.actualizar(a, f(4, 11));
+    igual(a.ventana.abre, f(5, 10));
+  });
+  prueba("única: vuelve mañana si se pierde y termina al cumplir", () => {
+    const a = nueva({ tipo: "unica", fecha: f(4, 10) });
+    Motor.actualizar(a, f(4, 13));
+    igual(a.ventana.abre, f(5, 10));
+    Motor.avanzar(a, 1, f(5, 11));
+    igual(Motor.estado(a, f(5, 11)), "terminada");
+  });
+  prueba("con la app cerrada registra cada ventana perdida", () => {
+    const a = nueva({ tipo: "fija", hora: "18:00", dias: todos });
+    Motor.actualizar(a, f(9, 12));
+    igual(a.historial.length, 5);
+    igual(a.ventana.abre, f(9, 18));
+  });
+  prueba("nivel: sube con 5 seguidas y baja con 3 perdidas", () => {
+    const a = nueva({ tipo: "fija", hora: "18:00", dias: todos });
+    for (let d = 4; d <= 8; d++) Motor.avanzar(a, 1, f(d, 18, 30));
+    igual(a.nivel, 2);
+    Motor.actualizar(a, f(10, 21));
+    igual(a.nivel, 2);
+    Motor.actualizar(a, f(11, 21));
+    igual(a.nivel, 1);
+  });
+  const crono = (extra = {}) => nueva({ tipo: "unica", fecha: f(4, 8) }, { modo: "cronometro", meta: 1800, ...extra });
+  prueba("cronómetro: se cumple solo, aun con la app cerrada", () => {
+    const a = crono();
+    Motor.alternar(a, f(4, 8, 10));
+    igual(Motor.actualizar(a, f(4, 8, 39)), false);
+    Motor.actualizar(a, f(6, 12));
+    igual(a.historial.length, 1);
+    igual(a.historial[0].resultado, "cumplida");
+    igual(a.historial[0].cuando, f(4, 8, 40));
+  });
+  prueba("cronómetro: la pausa conserva lo avanzado", () => {
+    const a = crono();
+    Motor.alternar(a, f(4, 8));
+    Motor.alternar(a, f(4, 8, 20));
+    igual(Motor.progreso(a, f(4, 9)), 1200);
+    Motor.alternar(a, f(4, 9));
+    Motor.actualizar(a, f(4, 9, 10));
+    igual(Motor.estado(a, f(4, 9, 10)), "terminada");
+  });
+  prueba("cronómetro: si empezaste a tiempo puede terminar después del cierre", () => {
+    const a = crono();
+    Motor.alternar(a, f(4, 9, 50));
+    igual(Motor.estado(a, f(4, 10, 5)), "abierta");
+    Motor.actualizar(a, f(4, 10, 20));
+    igual(a.historial[0].resultado, "cumplida");
+  });
+  prueba("cronómetro: en pausa sí se pierde al cerrar", () => {
+    const a = crono();
+    Motor.alternar(a, f(4, 8));
+    Motor.alternar(a, f(4, 8, 5));
+    Motor.actualizar(a, f(4, 10));
+    igual(a.historial[0].resultado, "perdida");
+  });
+  prueba("cronómetro: no arranca fuera de la ventana", () => {
+    const a = crono();
+    Motor.actualizar(a, f(4, 11));
+    Motor.alternar(a, f(4, 11));
+    igual(a.corriendoDesde, null);
+  });
+  prueba("todo el día: abre y cierra a medianoche", () => {
+    const a = nueva({ tipo: "unica", fecha: f(5, 0) }, { duracionMin: 1440 });
+    igual(Motor.estado(a, f(4, 23, 59)), "espera");
+    igual(Motor.estado(a, f(5, 0)), "abierta");
+    igual(a.ventana.cierra, f(6, 0));
+  });
+  const avisos = (a, desde, hasta) => Avisos.eventos(a, desde, hasta).map((e) => e.tipo + " " + new Date(e.cuando).toTimeString().slice(0, 5)).join();
+  prueba("avisos: al abrir y antes de cerrar, cada día", () => {
+    const a = nueva({ tipo: "fija", hora: "18:00", dias: todos });
+    igual(avisos(a, f(4, 8), f(5, 23)), "abre 18:00,cierra 19:36,abre 18:00,cierra 19:36");
+  });
+  prueba("avisos: todo el día avisa a las 9 y a las 23", () => {
+    const a = nueva({ tipo: "unica", fecha: f(5, 0) }, { duracionMin: 1440 });
+    igual(avisos(a, f(4, 8), f(5, 23, 30)), "abre 09:00,cierra 23:00");
+  });
+  prueba("avisos: con cronómetro en marcha solo avisa al terminar", () => {
+    const a = crono();
+    Motor.alternar(a, f(4, 8, 10));
+    igual(avisos(a, f(4, 8, 11), f(6, 0)), "cumplida 08:40");
+  });
+  prueba("avisos: el texto nombra la actividad", () => {
+    const a = nueva({ tipo: "fija", hora: "18:00", dias: todos }, { nombre: "Leer" });
+    igual(Avisos.mensaje([a], f(4, 18) + 2000).titulo, "Ahora: Leer");
+    igual(Avisos.mensaje([a], f(4, 19)).cuerpo, "Abiertas: Leer");
+  });
+  prueba("rechaza datos inválidos", () => {
+    igual(Motor.validar({ nombre: " ", duracionMin: 0, meta: 0, regla: { tipo: "fija", dias: [] } }).length, 5);
+  });
+
+  lineas.push("", fallos ? fallos + " FALLOS" : "TODO BIEN");
+  document.getElementById("salida").textContent = lineas.join("\n");
+</script>
+</html>

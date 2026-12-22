@@ -1,0 +1,12 @@
+servidor
+wrangler.jsonc
+.wrangler
+node_modules
+pruebas.html
+publicar.cmd
+.git
+.assetsignore
+README.md
+LICENCIAS.md
+captura.png
+.gitignore
