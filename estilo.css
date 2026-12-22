@@ -158,8 +158,15 @@ progress::-moz-progress-bar { background: var(--rosa); border-radius: 999px; }
 .mas { flex: 1; }
 .menos, .listo { background: var(--campo); color: var(--texto); }
 
-.pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--suave); }
-.borrar { min-height: 44px; margin: -8px -14px -8px 0; padding: 0 14px; background: none; color: inherit; font-size: 14px; font-weight: 500; }
+.pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--suave); }
+.acciones { margin: -8px -12px -8px auto; }
+.editar, .borrar { min-height: 44px; padding: 0 12px; background: none; color: inherit; font-size: 14px; font-weight: 500; }
+
+/* ---------- Copia de seguridad ---------- */
+#copia { margin-top: 44px; color: var(--suave); font-size: 14px; }
+#copia p { margin: 0 6px 14px; }
+#copia button { flex: 1; background: color-mix(in srgb, var(--rosa) 35%, var(--negro)); color: var(--rubor); }
+#copia button.confirmar { background: var(--rubor); color: var(--negro); }
 
 /* ---------- Nueva actividad: botón flotante que abre una hoja ---------- */
 details {

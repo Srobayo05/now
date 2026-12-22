@@ -32,7 +32,7 @@ Al principio era solo para mí, pero la idea gustó y decidí compartirla para q
 
 ## Privacidad
 
-Tus actividades se guardan solo en tu teléfono. Si activas los avisos, el servidor guarda únicamente las horas en que debe avisarte y la dirección de avisos de tu dispositivo, nunca los nombres de tus actividades. Si borras la app, tus actividades se pierden, porque no hay copia en otro lugar.
+Tus actividades se guardan solo en tu teléfono. Si activas los avisos, el servidor guarda únicamente las horas en que debe avisarte y la dirección de avisos de tu dispositivo, nunca los nombres de tus actividades. Si borras la app, tus actividades se pierden, salvo que hayas usado "Guardar copia". La copia es un archivo que queda en tus manos; no se sube a ningún servidor.
 
 ## El código
 
@@ -42,6 +42,7 @@ HTML, CSS y JavaScript, sin dependencias ni compilación.
 |---|---|
 | `motor.js` | Las reglas de las ventanas, los niveles y el cronómetro |
 | `app.js` | La pantalla y el guardado |
+| `copia.js` | La copia de seguridad |
 | `estilo.css` | El diseño; los colores están al inicio |
 | `avisos.js`, `instalar.js`, `sw.js` | Avisos, instalación y uso sin internet |
 | `servidor/worker.js` | Servidor de avisos en Cloudflare Workers |

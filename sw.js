@@ -2,7 +2,7 @@
 importScripts("motor.js", "avisos.js");
 
 const COPIA = "app";
-const ARCHIVOS = ["/", "estilo.css", "motor.js", "avisos.js", "app.js", "instalar.js", "manifest.webmanifest", "iconos/icono-180.png"];
+const ARCHIVOS = ["/", "estilo.css", "motor.js", "avisos.js", "app.js", "copia.js", "instalar.js", "manifest.webmanifest", "iconos/icono-180.png"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();

@@ -156,6 +156,51 @@
     igual(Avisos.mensaje([a], f(4, 18) + 2000).titulo, "Ahora: Leer");
     igual(Avisos.mensaje([a], f(4, 19)).cuerpo, "Abiertas: Leer");
   });
+  const datosFija = (o = {}) => ({ nombre: "x", modo: "hecho", duracionMin: 120, meta: 1, regla: { tipo: "fija", hora: "18:00", dias: todos }, ...o });
+  prueba("editar: cambiar el nombre conserva ventana, avance e historial", () => {
+    const a = nueva(datosFija().regla, { modo: "cantidad", meta: 3 });
+    a.nivel = 3;
+    Motor.avanzar(a, 2, f(4, 18, 10));
+    Motor.editar(a, datosFija({ nombre: "nuevo", modo: "cantidad", meta: 3 }), f(4, 18, 20));
+    igual([a.nombre, a.progreso, a.nivel, a.ventana.abre === f(4, 18)].join(), "nuevo,2,3,true");
+  });
+  prueba("editar: no reabre una ventana ya cumplida", () => {
+    const a = nueva(datosFija().regla, { modo: "hecho" });
+    Motor.avanzar(a, 1, f(4, 18, 10));
+    Motor.editar(a, datosFija({ duracionMin: 180 }), f(4, 18, 20));
+    igual(a.ventana.abre, f(5, 18));
+  });
+  prueba("editar: bajar la meta por debajo de lo avanzado la cumple", () => {
+    const a = nueva(datosFija().regla, { modo: "cantidad", meta: 10 });
+    Motor.avanzar(a, 5, f(4, 18, 10));
+    Motor.editar(a, datosFija({ modo: "cantidad", meta: 4 }), f(4, 18, 20));
+    igual(a.historial[0].resultado, "cumplida");
+  });
+  prueba("editar: el cronómetro en marcha sigue con lo que llevaba", () => {
+    const a = crono();
+    Motor.alternar(a, f(4, 8));
+    Motor.editar(a, { nombre: "x", modo: "cronometro", duracionMin: 120, meta: 3600, regla: { tipo: "unica", fecha: f(4, 8) } }, f(4, 8, 10));
+    igual(Motor.progreso(a, f(4, 8, 15)), 900);
+  });
+  prueba("editar: una terminada vuelve con fecha nueva", () => {
+    const a = nueva({ tipo: "unica", fecha: f(4, 8) }, { modo: "hecho" });
+    Motor.avanzar(a, 1, f(4, 8, 5));
+    Motor.editar(a, datosFija({ regla: { tipo: "unica", fecha: f(6, 9) } }), f(4, 9));
+    igual(a.ventana.abre, f(6, 9));
+  });
+  prueba("copia: ida y vuelta deja todo igual", () => {
+    const a = nueva(datosFija().regla, { modo: "hecho" });
+    Motor.avanzar(a, 1, f(4, 18, 10));
+    igual(JSON.stringify(Motor.restaurar(JSON.parse(JSON.stringify(a)))), JSON.stringify(a));
+  });
+  prueba("copia: rechaza datos dañados", () => {
+    const a = nueva(datosFija().regla);
+    for (const malo of [null, {}, { ...a, nivel: "9" }, { ...a, ventana: { abre: null } }, { ...a, regla: { tipo: "fija", hora: "99:99", dias: [1] } }]) {
+      let fallo = false;
+      try { Motor.restaurar(malo); } catch { fallo = true; }
+      igual(fallo, true);
+    }
+  });
   prueba("rechaza datos inválidos", () => {
     igual(Motor.validar({ nombre: " ", duracionMin: 0, meta: 0, regla: { tipo: "fija", dias: [] } }).length, 5);
   });

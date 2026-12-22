@@ -6,6 +6,8 @@ const CELEBRAR = 1000; // milisegundos que se ve el reflejo al completar
 let celebrando = false;
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const form = $("#nueva");
+const hoja = form.closest("details");
+let editando = null; // actividad abierta en el formulario, o null si es nueva
 
 let actividades = JSON.parse(localStorage.getItem(CLAVE) || "[]");
 function guardar() {
@@ -139,12 +141,13 @@ document.addEventListener("click", (e) => {
   if (act.historial.length > antes && act.historial.at(-1).resultado === "cumplida")
     celebrar(boton.closest(".actividad"), act);
   if (boton.matches(".menos")) Motor.avanzar(act, -1, Date.now());
+  if (boton.matches(".editar")) return abrirEdicion(act);
   if (boton.matches(".borrar")) {
     if (boton.dataset.seguro) actividades = actividades.filter((a) => a !== act);
     else {
       // Primer toque: pide confirmar. Se cancela solo a los 3 segundos.
       boton.dataset.seguro = "1";
-      boton.textContent = "¿Seguro? Borrar";
+      boton.textContent = "¿Seguro?";
       setTimeout(() => {
         delete boton.dataset.seguro;
         boton.textContent = "Borrar";
@@ -170,8 +173,8 @@ for (const fin of ["pointerup", "pointercancel"])
     setTimeout(() => document.querySelectorAll(".tocada").forEach((el) => el.classList.remove("tocada")), 120);
   });
 
-function fechaLocal(masDias) {
-  const d = new Date();
+function fechaLocal(masDias, desde = Date.now()) {
+  const d = new Date(desde);
   d.setDate(d.getDate() + masDias);
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
 }
@@ -194,10 +197,61 @@ form.addEventListener("click", (e) => {
 });
 
 function prepararFormulario() {
+  editando = null;
+  $("#guardar").textContent = "Agregar";
+  $("#errores").textContent = "";
   form.reset();
   form.dia1.value = fechaLocal(0);
   mostrarCampos();
 }
+
+// Si el número es exacto en la unidad grande, la usa: 120 minutos → 2 horas.
+function ponerCantidad(campo, unidad, valor, grande, chica) {
+  const u = valor % grande === 0 ? grande : chica;
+  form[campo].value = valor / u;
+  form[unidad].value = u;
+}
+
+function abrirEdicion(act) {
+  prepararFormulario();
+  editando = act;
+  $("#guardar").textContent = "Guardar cambios";
+  const { regla, duracionMin } = act;
+  form.nombre.value = act.nombre;
+  form.modo.value = modoDe(act);
+  if (modoDe(act) === "cronometro") ponerCantidad("tiempo", "tiempoUnidad", act.meta, 3600, 60);
+  if (modoDe(act) === "cantidad") {
+    form.meta.value = act.meta;
+    form.unidad.value = act.unidad;
+  }
+  form.tipo.value = regla.tipo;
+  if (regla.tipo === "intervalo") {
+    ponerCantidad("cada", "cadaUnidad", regla.cadaHoras, 24, 1);
+    ponerCantidad("duracion", "duracionUnidad", duracionMin, 60, 1);
+  } else {
+    let desde = regla.hora;
+    if (regla.tipo === "fija")
+      for (const c of form.querySelectorAll("[name=dia]")) c.checked = regla.dias.includes(Number(c.value));
+    else {
+      const abre = act.ventana ? act.ventana.abre : regla.fecha;
+      form.dia1.value = fechaLocal(0, abre);
+      desde = new Date(abre).toTimeString().slice(0, 5);
+    }
+    if (desde !== "00:00" || duracionMin !== 1440) {
+      const fin = (Number(desde.slice(0, 2)) * 60 + Number(desde.slice(3)) + duracionMin) % 1440;
+      form.horario.value = "horas";
+      form.desde.value = desde;
+      form.hasta.value = [Math.floor(fin / 60), fin % 60].map((n) => String(n).padStart(2, "0")).join(":");
+    }
+  }
+  mostrarCampos();
+  hoja.open = true;
+  hoja.scrollTop = 0;
+}
+// Cerrar sin guardar descarta la edición.
+hoja.addEventListener("toggle", () => {
+  if (!hoja.open && editando) prepararFormulario();
+});
 
 form.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -234,14 +288,20 @@ form.addEventListener("submit", (e) => {
     regla,
   };
   const errores = Motor.validar(datos);
-  if (tipo === "unica" && regla.fecha + datos.duracionMin * 60000 <= Date.now())
+  const mueve = !editando || Motor.cambiaHorario(editando, datos);
+  if (mueve && tipo === "unica" && regla.fecha + datos.duracionMin * 60000 <= Date.now())
     errores.push("Esa ventana ya pasó: elige una fecha futura.");
   $("#errores").textContent = errores.join(" ");
   if (errores.length) return;
-  actividades.push(Motor.crear(datos, Date.now()));
+  if (editando) {
+    editando.modo = modoDe(editando);
+    Motor.editar(editando, datos, Date.now());
+    // Se rehacen las tarjetas para mostrar los datos nuevos.
+    for (const el of document.querySelectorAll("[data-ids]")) delete el.dataset.ids;
+  } else actividades.push(Motor.crear(datos, Date.now()));
   guardar();
   prepararFormulario();
-  form.closest("details").open = false;
+  hoja.open = false;
   pintar();
 });
 
